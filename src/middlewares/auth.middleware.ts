@@ -1,19 +1,23 @@
 import type { NextRequest } from "next/server";
 import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import { verifyJwt } from "@/lib/jwt";
 import type { RolUsuario } from "@/models/usuario.model";
 
 export interface AuthUserContext {
   id_usuario: number;
-  correo: string;
-  rol: RolUsuario;
+  username: string;
+  rol: string;
+}
+
+function normalizeRole(rawRol: string): string {
+  const upper = rawRol.trim().toUpperCase();
+  if (upper === "DOCTOR") return "MEDICO";
+  if (upper === "ADMINISTRACION" || upper === "ADMINISTRACIÓN") return "ADMIN";
+  return upper;
 }
 
 /**
  * Extrae y valida el usuario autenticado desde el header `Authorization: Bearer <token>`.
- *
- * TODO (Encargado de Auth/JWT):
- * Reemplazar la lectura simulada por la verificación real con `jose` o `jsonwebtoken`
- * usando `env.jwtSecret`.
  */
 export async function requireAuth(request: NextRequest): Promise<AuthUserContext> {
   const authHeader = request.headers.get("authorization");
@@ -26,22 +30,12 @@ export async function requireAuth(request: NextRequest): Promise<AuthUserContext
     throw new UnauthorizedError("Token inválido o vacío.");
   }
 
-  // Stub temporal para desarrollo mientras se integra JWT real:
-  // Formato esperado de prueba: "dev-<id>-<ROL>" (ej: "dev-1-MEDICO")
-  if (token.startsWith("dev-")) {
-    const [, rawId, rawRol] = token.split("-");
-    const id_usuario = Number(rawId) || 1;
-    const rol = (rawRol as RolUsuario) || "MEDICO";
-    return {
-      id_usuario,
-      correo: "dev@clinimind.local",
-      rol,
-    };
-  }
-
-  throw new UnauthorizedError(
-    "Verificación JWT pendiente de implementar en src/middlewares/auth.middleware.ts."
-  );
+  const payload = verifyJwt(token);
+  return {
+    id_usuario: payload.sub,
+    username: payload.username,
+    rol: String(payload.rol),
+  };
 }
 
 /**
@@ -51,7 +45,10 @@ export function requireRoles(
   user: AuthUserContext,
   allowedRoles: RolUsuario[]
 ): void {
-  if (!allowedRoles.includes(user.rol)) {
+  const normalizedUserRole = normalizeRole(user.rol);
+  const normalizedAllowed = allowedRoles.map(normalizeRole);
+
+  if (!normalizedAllowed.includes(normalizedUserRole)) {
     throw new ForbiddenError(
       `El rol '${user.rol}' no tiene permisos para acceder a este recurso.`
     );

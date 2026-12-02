@@ -8,7 +8,7 @@ export const env = {
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
   databaseUrl:
     process.env.DATABASE_URL ??
-    "postgresql://postgres:password@localhost:5432/clinimind_db",
+    "postgresql://postgres:password@localhost:5432/historias_clinicas_pg",
   jwtSecret: process.env.JWT_SECRET ?? "dev-secret-change-in-production",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "8h",
   aiProvider: process.env.AI_PROVIDER ?? "gemini",

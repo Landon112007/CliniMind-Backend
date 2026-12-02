@@ -1,34 +1,53 @@
-export type RolUsuario = "ADMIN" | "MEDICO" | "ENFERMERO" | "ARCHIVO";
+export type RolUsuario =
+  | "ADMIN"
+  | "ADMINISTRACION"
+  | "DOCTOR"
+  | "MEDICO"
+  | "ENFERMERO"
+  | "ARCHIVO";
 
 export interface Usuario {
   id_usuario: number;
-  nombre: string;
-  correo: string;
-  contrasena: string;
-  rol: RolUsuario;
+  id_rol: number;
+  id_especialidad: number | null;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  colegiatura: string | null;
+  username: string;
+  password_hash: string;
+  rol: string;
   activo: boolean;
   creado_en: string;
-  actualizado_en: string;
 }
 
 /** Proyección pública sin exponer el hash de contraseña. */
-export type UsuarioPublico = Omit<Usuario, "contrasena">;
+export type UsuarioPublico = Omit<Usuario, "password_hash">;
 
 export interface CreateUsuarioDto {
-  nombre: string;
-  correo: string;
-  contrasena: string;
-  rol: RolUsuario;
+  id_rol: number;
+  id_especialidad?: number | null;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  colegiatura?: string | null;
+  username: string;
+  password: string;
 }
 
 export interface UpdateUsuarioDto {
-  nombre?: string;
-  correo?: string;
-  rol?: RolUsuario;
+  id_rol?: number;
+  id_especialidad?: number | null;
+  nombres?: string;
+  apellidos?: string;
+  colegiatura?: string | null;
   activo?: boolean;
 }
 
 export interface LoginDto {
-  correo: string;
-  contrasena: string;
+  username?: string;
+  password?: string;
+  /** Alias opcional por compatibilidad */
+  correo?: string;
+  contrasena?: string;
 }

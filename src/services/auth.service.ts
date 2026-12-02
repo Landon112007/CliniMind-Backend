@@ -1,5 +1,6 @@
-import { ConflictError, UnauthorizedError } from "@/lib/errors";
-import { assertValidEmail, requireFields } from "@/lib/validators";
+import { BadRequestError, ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import { signJwt } from "@/lib/jwt";
+import { verifyPassword } from "@/lib/password";
 import { UsuarioRepository } from "@/repositories/usuario.repository";
 import type {
   CreateUsuarioDto,
@@ -9,51 +10,43 @@ import type {
 
 export const AuthService = {
   async login(dto: LoginDto): Promise<{ token: string; usuario: UsuarioPublico }> {
-    requireFields(dto as unknown as Record<string, unknown>, [
-      "correo",
-      "contrasena",
-    ]);
-    assertValidEmail(dto.correo);
+    const username = (dto.username ?? dto.correo ?? "").trim();
+    const password = dto.password ?? dto.contrasena ?? "";
 
-    const usuario = await UsuarioRepository.findByEmailWithPassword(dto.correo);
+    if (!username || !password) {
+      throw new BadRequestError("Los campos 'username' y 'password' son obligatorios.");
+    }
+
+    const usuario = await UsuarioRepository.findByUsernameWithPassword(username);
     if (!usuario || !usuario.activo) {
       throw new UnauthorizedError("Credenciales inválidas.");
     }
 
-    // TODO (Encargado de Auth): Verificar hash con bcrypt/argon2 (`bcrypt.compare`)
-    if (usuario.contrasena !== dto.contrasena) {
+    if (!verifyPassword(password, usuario.password_hash)) {
       throw new UnauthorizedError("Credenciales inválidas.");
     }
 
-    const { contrasena: _omit, ...usuarioPublico } = usuario;
+    const { password_hash: _omit, ...usuarioPublico } = usuario;
     void _omit;
 
-    // TODO (Encargado de Auth): Firmar JWT real con `jose` o `jsonwebtoken`
-    const token = `dev-${usuario.id_usuario}-${usuario.rol}`;
+    const token = signJwt({
+      sub: usuario.id_usuario,
+      username: usuario.username,
+      rol: usuario.rol,
+    });
     return { token, usuario: usuarioPublico };
   },
 
-  async register(dto: CreateUsuarioDto): Promise<UsuarioPublico> {
-    requireFields(dto as unknown as Record<string, unknown>, [
-      "nombre",
-      "correo",
-      "contrasena",
-      "rol",
-    ]);
-    assertValidEmail(dto.correo);
-
-    const existing = await UsuarioRepository.findByEmailWithPassword(dto.correo);
-    if (existing) {
-      throw new ConflictError("Ya existe un usuario registrado con ese correo.");
-    }
-
-    // TODO (Encargado de Auth): Hashear contraseña con bcrypt/argon2 antes de guardar
-    return UsuarioRepository.create(dto);
+  async register(_dto: CreateUsuarioDto): Promise<UsuarioPublico> {
+    void _dto;
+    throw new ForbiddenError(
+      "El registro público está deshabilitado. Los usuarios se crean desde la base de datos."
+    );
   },
 
   async getProfile(idUsuario: number): Promise<UsuarioPublico> {
     const usuario = await UsuarioRepository.findById(idUsuario);
-    if (!usuario) {
+    if (!usuario || !usuario.activo) {
       throw new UnauthorizedError("Sesión inválida.");
     }
     return usuario;
