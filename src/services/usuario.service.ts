@@ -1,5 +1,6 @@
 import { ConflictError, NotFoundError } from "@/lib/errors";
-import { assertValidEmail, requireFields } from "@/lib/validators";
+import { hashPassword } from "@/lib/password";
+import { requireFields } from "@/lib/validators";
 import { UsuarioRepository } from "@/repositories/usuario.repository";
 import type {
   CreateUsuarioDto,
@@ -22,27 +23,26 @@ export const UsuarioService = {
 
   async create(dto: CreateUsuarioDto): Promise<UsuarioPublico> {
     requireFields(dto as unknown as Record<string, unknown>, [
-      "nombre",
-      "correo",
-      "contrasena",
-      "rol",
+      "id_rol",
+      "dni",
+      "nombres",
+      "apellidos",
+      "username",
+      "password",
     ]);
-    assertValidEmail(dto.correo);
 
-    const existing = await UsuarioRepository.findByEmailWithPassword(dto.correo);
+    const existing = await UsuarioRepository.findByUsernameWithPassword(dto.username);
     if (existing) {
-      throw new ConflictError("El correo ya está registrado.");
+      throw new ConflictError("El nombre de usuario ya está registrado.");
     }
 
-    // TODO: Hashear `dto.contrasena` con bcrypt/argon2 antes de persistir
-    return UsuarioRepository.create(dto);
+    return UsuarioRepository.create({
+      ...dto,
+      password: hashPassword(dto.password),
+    });
   },
 
   async update(id: number, dto: UpdateUsuarioDto): Promise<UsuarioPublico> {
-    if (dto.correo) {
-      assertValidEmail(dto.correo);
-    }
-
     const updated = await UsuarioRepository.update(id, dto);
     if (!updated) {
       throw new NotFoundError(`Usuario con id ${id} no encontrado.`);

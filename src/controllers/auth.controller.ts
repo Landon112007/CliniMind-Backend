@@ -1,27 +1,23 @@
 import type { NextRequest } from "next/server";
 import { parseJsonBody } from "@/lib/validators";
-import { requireHistoriaAuth } from "@/middlewares/historia-auth.middleware";
-import type { CreateUsuarioDto } from "@/models/usuario.model";
+import { requireAuth } from "@/middlewares/auth.middleware";
 import { AuthService } from "@/services/auth.service";
-import { SesionClinicaService } from "@/services/sesion-clinica.service";
 import { JsonView } from "@/views/json.view";
 
 export const AuthController = {
   async login(request: NextRequest) {
-    const body = await parseJsonBody<unknown>(request);
-    const result = await SesionClinicaService.iniciar(body);
-    return JsonView.ok(result, "Inicio de sesión exitoso");
+    const resultado = await AuthService.login(await parseJsonBody<unknown>(request));
+    return JsonView.ok(resultado, "Inicio de sesión exitoso");
   },
 
-  async register(request: NextRequest) {
-    const body = await parseJsonBody<CreateUsuarioDto>(request);
-    const created = await AuthService.register(body);
-    return JsonView.created(created, "Usuario registrado correctamente");
+  async register(_request: NextRequest) {
+    void _request;
+    return AuthService.register();
   },
 
   async me(request: NextRequest) {
-    const user = await requireHistoriaAuth(request);
-    const profile = await SesionClinicaService.obtener(user.id_usuario);
+    const user = await requireAuth(request);
+    const profile = await AuthService.getProfile(user.id_usuario);
     return JsonView.ok(profile, "Perfil de usuario autenticado");
   },
 };

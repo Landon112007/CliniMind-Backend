@@ -32,7 +32,7 @@ export const DocumentoController = {
 
   async store(request: NextRequest) {
     const auth = await requireAuth(request);
-    requireRoles(auth, ["ADMIN", "MEDICO", "ARCHIVO"]);
+    requireRoles(auth, ["ADMIN", "ARCHIVO"]);
 
     const body = await parseJsonBody<CreateDocumentoDto>(request);
     const created = await DocumentoService.register(body);

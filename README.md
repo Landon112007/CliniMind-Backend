@@ -21,9 +21,9 @@ src/
 │           ├── documentos/  # Documentos escaneados por historia
 │           └── ia/          # Resumen clínico y chatbot contextual
 ├── config/                  # env.ts y database.ts (adaptador PostgreSQL)
-├── database/                # schema.sql (DDL inicial para PostgreSQL)
+├── database/                # Referencia histórica; esquema vigente en db/schema.sql
 ├── models/                  # M - Entidades, tipos y DTOs
-├── repositories/            # Acceso a datos SQL / ORM contra PostgreSQL
+├── repositories/            # Repositorios de PostgreSQL y MongoDB
 ├── services/                # Lógica de negocio y reglas clínicas
 ├── controllers/             # C - Validación de entrada, auth/roles y llamada a Services
 ├── views/                   # V - Serialización uniforme JSON (JsonView / ErrorView)
@@ -38,7 +38,7 @@ src/
 1. **`app/api/v1/.../route.ts`**: Recibe el HTTP `GET/POST/PATCH/DELETE` y lo envuelve con `withErrorHandling`.
 2. **`controllers/*.controller.ts`**: Verifica autenticación (`requireAuth`), permisos por rol (`requireRoles`), valida parámetros/body y llama al servicio.
 3. **`services/*.service.ts`**: Aplica reglas de negocio (unicidad de DNI/correo, existencia de relaciones, llamadas a IA, hashing).
-4. **`repositories/*.repository.ts`**: Ejecuta las consultas SQL hacia PostgreSQL usando `db.query(...)`.
+4. **`repositories/*.repository.ts`**: Consulta PostgreSQL a través de `db.query(...)` y guarda los expedientes en MongoDB.
 5. **`views/json.view.ts` / `error.view.ts`**: Devuelve la respuesta JSON estandarizada (`{ success, message, data, meta, error }`).
 
 ---
@@ -49,7 +49,7 @@ src/
    ```bash
    npm install
    ```
-2. Copiar `.env.example` a `.env.local` y configurar `DATABASE_URL`, `JWT_SECRET` y `AI_API_KEY`.
+2. Copiar `.env.example` a `.env.local` y configurar `DATABASE_URL`, `MONGODB_URI` y `JWT_SECRET`.
 3. Ejecutar en desarrollo (puerto `3001` para no chocar con el frontend en `3000`):
    ```bash
    npm run dev
@@ -59,8 +59,8 @@ src/
 
 ## Guía de trabajo por módulo para el equipo
 
-- **Base de datos (`src/config/database.ts` + `src/database/schema.sql`)**: Instalar `pg` (`npm install pg` y `npm install -D @types/pg`) o Prisma y reemplazar `PostgresPlaceholderClient` por el `Pool` real de PostgreSQL.
-- **Autenticación y RBAC (`src/middlewares/auth.middleware.ts` + `src/services/auth.service.ts`)**: Integrar `bcryptjs` para contraseñas y `jose` / `jsonwebtoken` para JWT real.
+- **Base de datos**. Prepara PostgreSQL con `db/schema.sql` y usa `db/seed.sql` para datos de desarrollo. La conexión se comparte entre repositorios.
+- **Autenticación y RBAC**. El login verifica la cuenta de personal y emite la sesión que protegen `requireAuth` y `requireRoles`.
 - **Pacientes / Historias / Documentos**: Ampliar filtros, paginación total (`PaginationMeta`), carga real de archivos (S3/Cloudinary/local) y pistas de auditoría (`audit_logs`).
 - **Módulo IA (`src/services/ia.service.ts`)**: Conectar con la API del LLM usando `env.aiApiKey` restringiendo el prompt estrictamente al expediente del paciente.
 
@@ -70,5 +70,5 @@ src/
 - Configura `MONGODB_URI` y, si corresponde, `MONGODB_DATABASE` (por defecto `historias_clinicas_mongo`). En `historias_clinicas`, cada expediente tiene `paciente_pg_id`, `numero_hc`, `dni`, `etapa_vida`, `fecha_apertura` y un arreglo `atenciones`. Los expedientes existentes se reutilizan sin reemplazar los datos anteriores.
 - `GET /api/v1/historias/formatos` devuelve el catálogo. `POST /api/v1/historias/paciente` acepta `{ "referencia": "HC-2026-000001" }` (también DNI) o `{ "paciente_pg_id": 1, "page": 2 }` para paginar las atenciones.
 - `POST /api/v1/historias` recibe `paciente_pg_id`, `formato`, `version_formato` y `datos`. Envía `etapa_vida` para abrir un expediente. La cabecera opcional `Idempotency-Key` acepta un UUID v4 para reintentar la misma solicitud del paciente sin duplicarla. Las rutas por identificador operan sobre una atención, no sobre el expediente entero.
-- El login valida `usuarios.username` y la contraseña bcrypt en PostgreSQL. La API emite un JWT HS256 válido por dos horas. Configura `JWT_SECRET` con una clave de al menos 32 caracteres. `HISTORIAS_JWT_SECRET` permite usar una clave separada. Para pruebas con datos ficticios también puedes activar `HISTORIAS_DEMO_TOKEN` en ambos procesos y mantenerlos en loopback. El modo de demostración registra `id_profesional: null`.
+- El login acepta las contraseñas bcrypt y scrypt guardadas en PostgreSQL. Configura `JWT_SECRET` con al menos 32 caracteres y `JWT_EXPIRES_IN` para la duración de la sesión. `HISTORIAS_JWT_SECRET` es un alias compatible de la clave compartida. Para probar la API con datos ficticios, puedes activar `HISTORIAS_DEMO_TOKEN` en el backend local. Ese modo registra `id_profesional: null`.
 - Desde esta carpeta, `docker build -t clinimind-backend .` construye la imagen. Para una prueba local, ejecútala con `docker run --rm -p 127.0.0.1:3001:3001 --env-file .env.local clinimind-backend`. Las dos conexiones deben ser accesibles desde el contenedor. En Docker Desktop, usa `host.docker.internal` para referirte al host.

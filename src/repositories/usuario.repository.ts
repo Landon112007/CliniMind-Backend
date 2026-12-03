@@ -7,60 +7,93 @@ import type {
   UsuarioPublico,
 } from "@/models/usuario.model";
 
-const PUBLIC_COLUMNS =
-  "id_usuario, nombre, correo, rol, activo, creado_en, actualizado_en";
+const PUBLIC_COLUMNS = `
+  u.id_usuario,
+  u.id_rol,
+  u.id_especialidad,
+  u.dni,
+  u.nombres,
+  u.apellidos,
+  u.colegiatura,
+  u.username,
+  u.activo,
+  u.creado_en,
+  r.nombre AS rol
+`;
 
 export const UsuarioRepository = {
   async findAll(): Promise<UsuarioPublico[]> {
     const result = await db.query<UsuarioPublico>(
-      `SELECT ${PUBLIC_COLUMNS} FROM usuarios ORDER BY id_usuario DESC`
+      `SELECT ${PUBLIC_COLUMNS}
+       FROM usuarios u
+       INNER JOIN roles r ON r.id_rol = u.id_rol
+       ORDER BY u.id_usuario DESC`
     );
     return result.rows;
   },
 
   async findById(id: number): Promise<UsuarioPublico | null> {
     const result = await db.query<UsuarioPublico>(
-      `SELECT ${PUBLIC_COLUMNS} FROM usuarios WHERE id_usuario = $1 LIMIT 1`,
+      `SELECT ${PUBLIC_COLUMNS}
+       FROM usuarios u
+       INNER JOIN roles r ON r.id_rol = u.id_rol
+       WHERE u.id_usuario = $1
+       LIMIT 1`,
       [id]
     );
     return result.rows[0] ?? null;
   },
 
-  async findByEmailWithPassword(correo: string): Promise<Usuario | null> {
+  async findByUsernameWithPassword(username: string): Promise<Usuario | null> {
     const result = await db.query<Usuario>(
-      `SELECT * FROM usuarios WHERE LOWER(correo) = LOWER($1) LIMIT 1`,
-      [correo.trim()]
+      `SELECT ${PUBLIC_COLUMNS}, u.password_hash
+       FROM usuarios u
+       INNER JOIN roles r ON r.id_rol = u.id_rol
+       WHERE LOWER(u.username) = LOWER($1)
+       LIMIT 1`,
+      [username.trim()]
     );
     return result.rows[0] ?? null;
   },
 
   async create(dto: CreateUsuarioDto): Promise<UsuarioPublico> {
-    const result = await db.query<UsuarioPublico>(
-      `INSERT INTO usuarios (nombre, correo, contrasena, rol)
-       VALUES ($1, $2, $3, $4)
-       RETURNING ${PUBLIC_COLUMNS}`,
-      [dto.nombre.trim(), dto.correo.trim().toLowerCase(), dto.contrasena, dto.rol]
+    const inserted = await db.query<{ id_usuario: number }>(
+      `INSERT INTO usuarios (id_rol, id_especialidad, dni, nombres, apellidos, colegiatura, username, password_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id_usuario`,
+      [
+        dto.id_rol,
+        dto.id_especialidad ?? null,
+        dto.dni.trim(),
+        dto.nombres.trim(),
+        dto.apellidos.trim(),
+        dto.colegiatura ?? null,
+        dto.username.trim().toLowerCase(),
+        dto.password,
+      ]
     );
-    return result.rows[0];
+    const created = await this.findById(inserted.rows[0].id_usuario);
+    return created!;
   },
 
   async update(id: number, dto: UpdateUsuarioDto): Promise<UsuarioPublico | null> {
     const { setClause, values, nextIndex } = buildPartialUpdate(dto, [
-      "nombre",
-      "correo",
-      "rol",
+      "id_rol",
+      "id_especialidad",
+      "nombres",
+      "apellidos",
+      "colegiatura",
       "activo",
     ]);
     if (!setClause) return this.findById(id);
 
-    const result = await db.query<UsuarioPublico>(
+    await db.query(
       `UPDATE usuarios
-       SET ${setClause}, actualizado_en = NOW()
-       WHERE id_usuario = $${nextIndex}
-       RETURNING ${PUBLIC_COLUMNS}`,
+       SET ${setClause}
+       WHERE id_usuario = $${nextIndex}`,
       [...values, id]
     );
-    return result.rows[0] ?? null;
+    return this.findById(id);
   },
 
   async remove(id: number): Promise<boolean> {

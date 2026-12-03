@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { env } from "@/config/env";
 
 const ALLOWED_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
-const ALLOWED_HEADERS = "Content-Type, Authorization";
+const ALLOWED_HEADERS = "Content-Type, Authorization, Idempotency-Key";
 
 function applyCorsHeaders(response: NextResponse, origin: string | null) {
   const allowedOrigin =
