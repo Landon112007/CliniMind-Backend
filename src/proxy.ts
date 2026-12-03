@@ -34,6 +34,9 @@ export function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next();
+  if (/^\/api\/v1\/(historias(?:\/|$)|auth\/(?:login|me)$)/.test(request.nextUrl.pathname)) {
+    response.headers.set("Cache-Control", "no-store");
+  }
   return applyCorsHeaders(response, origin);
 }
 

@@ -63,3 +63,12 @@ src/
 - **Autenticación y RBAC (`src/middlewares/auth.middleware.ts` + `src/services/auth.service.ts`)**: Integrar `bcryptjs` para contraseñas y `jose` / `jsonwebtoken` para JWT real.
 - **Pacientes / Historias / Documentos**: Ampliar filtros, paginación total (`PaginationMeta`), carga real de archivos (S3/Cloudinary/local) y pistas de auditoría (`audit_logs`).
 - **Módulo IA (`src/services/ia.service.ts`)**: Conectar con la API del LLM usando `env.aiApiKey` restringiendo el prompt estrictamente al expediente del paciente.
+
+## Expedientes y atenciones
+
+- Configura `DATABASE_URL` para consultar la tabla `pacientes` de `historias_clinicas_pg` con un usuario de lectura sobre `pacientes`, `usuarios` y `roles`. Para la identidad de pacientes se consultan `id_paciente`, `numero_hc`, `dni`, `nombres`, `apellidos` y `fecha_nacimiento`.
+- Configura `MONGODB_URI` y, si corresponde, `MONGODB_DATABASE` (por defecto `historias_clinicas_mongo`). En `historias_clinicas`, cada expediente tiene `paciente_pg_id`, `numero_hc`, `dni`, `etapa_vida`, `fecha_apertura` y un arreglo `atenciones`. Los expedientes existentes se reutilizan sin reemplazar los datos anteriores.
+- `GET /api/v1/historias/formatos` devuelve el catálogo. `POST /api/v1/historias/paciente` acepta `{ "referencia": "HC-2026-000001" }` (también DNI) o `{ "paciente_pg_id": 1, "page": 2 }` para paginar las atenciones.
+- `POST /api/v1/historias` recibe `paciente_pg_id`, `formato`, `version_formato` y `datos`. Envía `etapa_vida` para abrir un expediente. La cabecera opcional `Idempotency-Key` acepta un UUID v4 para reintentar la misma solicitud del paciente sin duplicarla. Las rutas por identificador operan sobre una atención, no sobre el expediente entero.
+- El login valida `usuarios.username` y la contraseña bcrypt en PostgreSQL. La API emite un JWT HS256 válido por dos horas. Configura `JWT_SECRET` con una clave de al menos 32 caracteres. `HISTORIAS_JWT_SECRET` permite usar una clave separada. Para pruebas con datos ficticios también puedes activar `HISTORIAS_DEMO_TOKEN` en ambos procesos y mantenerlos en loopback. El modo de demostración registra `id_profesional: null`.
+- Desde esta carpeta, `docker build -t clinimind-backend .` construye la imagen. Para una prueba local, ejecútala con `docker run --rm -p 127.0.0.1:3001:3001 --env-file .env.local clinimind-backend`. Las dos conexiones deben ser accesibles desde el contenedor. En Docker Desktop, usa `host.docker.internal` para referirte al host.

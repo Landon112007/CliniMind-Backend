@@ -1,7 +1,7 @@
 import { BadRequestError, NotFoundError } from "@/lib/errors";
 import { requireFields } from "@/lib/validators";
 import { DocumentoRepository } from "@/repositories/documento.repository";
-import { HistoriaRepository } from "@/repositories/historia.repository";
+import { HistoriaLegadaRepository } from "@/repositories/historia-legada.repository";
 import type {
   CreateDocumentoDto,
   DocumentoEscaneado,
@@ -41,7 +41,7 @@ export const DocumentoService = {
       );
     }
 
-    const historia = await HistoriaRepository.findById(dto.id_historia);
+    const historia = await HistoriaLegadaRepository.findById(dto.id_historia);
     if (!historia) {
       throw new NotFoundError(
         `No existe la historia clínica con id ${dto.id_historia}.`

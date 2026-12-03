@@ -27,8 +27,3 @@ export interface UpdateUsuarioDto {
   rol?: RolUsuario;
   activo?: boolean;
 }
-
-export interface LoginDto {
-  correo: string;
-  contrasena: string;
-}

@@ -1,6 +1,6 @@
 import { BadRequestError, NotFoundError } from "@/lib/errors";
 import { requireFields } from "@/lib/validators";
-import { HistoriaRepository } from "@/repositories/historia.repository";
+import { HistoriaLegadaRepository } from "@/repositories/historia-legada.repository";
 import { PacienteRepository } from "@/repositories/paciente.repository";
 import { ResumenIARepository } from "@/repositories/resumen-ia.repository";
 import type {
@@ -18,7 +18,7 @@ export const IAService = {
   async generarResumen(dto: GenerateResumenDto): Promise<ResumenIA> {
     requireFields(dto as unknown as Record<string, unknown>, ["id_historia"]);
 
-    const historia = await HistoriaRepository.findById(dto.id_historia);
+    const historia = await HistoriaLegadaRepository.findById(dto.id_historia);
     if (!historia) {
       throw new NotFoundError(
         `Historia clínica con id ${dto.id_historia} no encontrada.`
@@ -57,7 +57,7 @@ export const IAService = {
       throw new BadRequestError("La pregunta es demasiado corta.");
     }
 
-    const historia = await HistoriaRepository.findById(dto.id_historia);
+    const historia = await HistoriaLegadaRepository.findById(dto.id_historia);
     if (!historia) {
       throw new NotFoundError(
         `Historia clínica con id ${dto.id_historia} no encontrada.`
