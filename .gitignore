@@ -26,3 +26,6 @@ next-env.d.ts
 # misc
 .DS_Store
 *.pem
+
+todo.txt
+todo_backup.txt
