@@ -1,5 +1,4 @@
 import { BadRequestError } from "@/lib/errors";
-
 /**
  * Parsea y valida un identificador numérico proveniente de parámetros de ruta.
  */

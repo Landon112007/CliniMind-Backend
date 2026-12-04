@@ -61,16 +61,22 @@ export const PacienteRepository = {
     creadoPor: number | null
   ): Promise<Paciente> {
     const result = await db.query<Paciente>(
-      `INSERT INTO pacientes (dni, nombre, apellido, alergias, antecedentes, creado_por)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
+      `INSERT INTO pacientes (numero_hc, dni, nombres, apellidos, fecha_nacimiento, sexo, grupo_sanguineo, factor_rh, telefono, direccion)
+   VALUES (
+     (SELECT 'HC-' || EXTRACT(YEAR FROM CURRENT_DATE)::text || '-' || LPAD((COALESCE(MAX(CAST(SUBSTRING(numero_hc FROM 9) AS INTEGER)), 0) + 1)::text, 6, '0') FROM pacientes WHERE numero_hc LIKE 'HC-' || EXTRACT(YEAR FROM CURRENT_DATE)::text || '-%'),
+     $1, $2, $3, $4, $5, $6, $7, $8, $9
+   )
+   RETURNING *`,
       [
         dto.dni.trim(),
-        dto.nombre.trim(),
-        dto.apellido.trim(),
-        dto.alergias ?? "",
-        dto.antecedentes ?? "",
-        creadoPor,
+        ((dto as any).nombre ?? (dto as any).nombres ?? "").trim(),
+        ((dto as any).apellido ?? (dto as any).apellidos ?? "").trim(),
+        (dto as any).fecha_nacimiento,
+        (dto as any).sexo,
+        (dto as any).grupo_sanguineo ?? null,
+        (dto as any).factor_rh ?? null,
+        (dto as any).telefono ?? null,
+        (dto as any).direccion ?? null,
       ]
     );
     return result.rows[0];
