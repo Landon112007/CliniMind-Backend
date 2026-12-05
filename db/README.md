@@ -6,6 +6,7 @@ Scripts para recrear la base de datos relacional del proyecto **CliniMind** en c
 |---|---|
 | `schema.sql` | Tablas, restricciones, índices y trigger (`historias_clinicas_pg`) |
 | `seed.sql` | Roles, especialidades, usuarios y datos de demostración |
+| `reparar_usuarios.sql` | Repara roles y hashes de contraseña en una base restaurada de un backup |
 
 ## Requisitos
 
@@ -48,6 +49,8 @@ El archivo `.env` está en `.gitignore`; **nunca** lo subas al repositorio.
 | `admin1` | `123456` | ADMINISTRACION |
 | `admin.hma` | `123456` | ADMINISTRADOR |
 | `cmendoza` | `123456` | MEDICO |
+| `mvargas` | `123456` | MEDICO |
+| `jrojas` | `123456` | MEDICO |
 | `rflores` | `123456` | ENFERMERO |
 
 Las contraseñas están almacenadas con **scrypt** (`scrypt$<salt>$<hash>`), el mismo
@@ -57,6 +60,20 @@ algoritmo de `src/lib/password.ts`. Para generar un hash nuevo:
 import { hashPassword } from "@/lib/password";
 const hash = hashPassword("miClaveSegura");
 ```
+
+## Si el login dice "Usuario o contraseña incorrectos."
+
+Ocurre cuando la base se restauró de un backup antiguo: los usuarios tienen un hash
+bcrypt de relleno (inservible) y el `CHECK` de roles solo permite 3 valores.
+Ejecuta el script de reparación, que es idempotente y no borra datos:
+
+```bash
+psql -h localhost -p 5432 -U postgres -d historias_clinicas_pg \
+     -v ON_ERROR_STOP=1 -f db/reparar_usuarios.sql
+```
+
+Al final imprime la lista de usuarios con el prefijo de su hash; deben aparecer los 7
+con `scrypt$`.
 
 ## Relación con MongoDB
 
