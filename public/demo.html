@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CliniMind - Subir documento</title>
+</head>
+<body>
+  <h1>Subir documento de paciente</h1>
+
+  <label>Paciente ID: <input id="idPaciente" type="number" value="1"></label><br><br>
+  <label>Título: <input id="titulo" type="text" value="Prueba frontend"></label><br><br>
+  <label>Tipo:
+    <select id="tipo">
+      <option value="LABORATORIO">LABORATORIO</option>
+      <option value="IMAGENES">IMAGENES</option>
+      <option value="HC_FISICA_ANTIGUA">HC_FISICA_ANTIGUA</option>
+      <option value="OTRO">OTRO</option>
+    </select>
+  </label><br><br>
+  <label>Archivo: <input id="archivo" type="file" accept=".pdf,.jpg,.jpeg,.png"></label><br><br>
+
+  <button id="btnSubir">Subir</button>
+  <pre id="salida"></pre>
+
+  <script>
+    const salida = document.getElementById('salida');
+
+    document.getElementById('btnSubir').onclick = async () => {
+      const file = document.getElementById('archivo').files[0];
+      if (!file) return alert('Elige un archivo');
+
+      const form = new FormData();
+      form.append('id_paciente', document.getElementById('idPaciente').value);
+      form.append('titulo', document.getElementById('titulo').value);
+      form.append('tipo_documento', document.getElementById('tipo').value);
+      form.append('archivo', file);
+
+      salida.textContent = 'Subiendo...';
+      try {
+        const res = await fetch('/api/v1/documentos', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
+          body: form
+        });
+        salida.textContent = JSON.stringify(await res.json(), null, 2);
+      } catch (e) {
+        salida.textContent = 'Error: ' + e.message;
+      }
+    };
+  </script>
+</body>
+</html>
