@@ -50,10 +50,21 @@ src/
    npm install
    ```
 2. Copiar `.env.example` a `.env.local` y configurar `DATABASE_URL`, `MONGODB_URI` y `JWT_SECRET`.
-3. Ejecutar en desarrollo (puerto `3001` para no chocar con el frontend en `3000`):
+3. Crear el esquema y los datos iniciales (ver `db/README.md`):
+   ```bash
+   psql -U postgres -d historias_clinicas_pg -v ON_ERROR_STOP=1 -f db/schema.sql
+   psql -U postgres -d historias_clinicas_pg -v ON_ERROR_STOP=1 -f db/seed.sql
+   ```
+4. Ejecutar en desarrollo (puerto `3001` para no chocar con el frontend en `3000`):
    ```bash
    npm run dev
    ```
+
+### Despliegue
+
+El repositorio incluye `Dockerfile` y `.dockerignore` para desplegar en Dokploy
+(servicio en el puerto `3001`). Pasos, variables de entorno y verificación:
+[`docs/DESPLIEGUE_DOKPLOY.md`](docs/DESPLIEGUE_DOKPLOY.md).
 
 ---
 
