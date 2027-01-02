@@ -17,6 +17,7 @@ export interface Usuario {
   username: string;
   password_hash: string;
   rol: string;
+  especialidad: string | null;
   activo: boolean;
   creado_en: string;
 }
@@ -38,10 +39,37 @@ export interface CreateUsuarioDto {
 export interface UpdateUsuarioDto {
   id_rol?: number;
   id_especialidad?: number | null;
+  dni?: string;
   nombres?: string;
   apellidos?: string;
   colegiatura?: string | null;
+  username?: string;
+  password?: string;
   activo?: boolean;
+}
+
+export interface PersonalSaludFilter {
+  q?: string;
+  rol?: string;
+  id_especialidad?: number;
+  activo?: boolean;
+}
+
+export interface RolCatalogo {
+  id_rol: number;
+  nombre: string;
+  descripcion: string | null;
+}
+
+export interface EspecialidadCatalogo {
+  id_especialidad: number;
+  codigo: string;
+  nombre: string;
+}
+
+export interface CatalogosPersonalSalud {
+  roles: RolCatalogo[];
+  especialidades: EspecialidadCatalogo[];
 }
 
 export interface LoginDto {
